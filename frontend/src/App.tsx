@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import AppShell from "./components/AppShell";
 import Home from "./pages/Home";
 import SubmitDocument from "./pages/SubmitDocument";
@@ -25,6 +26,7 @@ export default function App() {
           />
         </Route>
       </Routes>
+      <Analytics />
     </BrowserRouter>
   );
 }
