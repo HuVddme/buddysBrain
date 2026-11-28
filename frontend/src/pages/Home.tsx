@@ -161,7 +161,6 @@ export default function Home() {
           >
             <Buddy mood="curious" />
             <div aria-live="polite">
-              <p className="eyebrow">A QUICK HELLO · {step + 1} OF 3</p>
               <h3>{actions[step].name}</h3>
               <p>{tourCopy[step]}</p>
               <div className="tour-controls">

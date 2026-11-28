@@ -269,6 +269,16 @@
     top: 0;
     z-index: 20;
   }
+  .is-home {
+    --shadow: none;
+  }
+  .is-home svg {
+    width: 16px;
+    height: 16px;
+  }
+  .is-home .btn-primary {
+    box-shadow: none;
+  }
   .is-home .site-header {
     background: transparent;
     border-color: transparent;
@@ -425,13 +435,6 @@
     width: 100%;
     padding-inline: 13px;
   }
-  .home-action .btn > svg {
-    width: 17px;
-    height: 17px;
-  }
-  .home-action .btn > svg:last-child {
-    width: 14px;
-  }
   .home-action p {
     font-size: 11px;
     color: var(--muted);
@@ -500,12 +503,9 @@
     font-size: 14px;
     margin-bottom: 7px;
   }
-  .buddy-tour p:not(.eyebrow) {
+  .buddy-tour p {
     font-size: 12px;
     color: var(--muted);
-  }
-  .buddy-tour .eyebrow {
-    margin-bottom: 7px;
   }
   .tour-close {
     position: absolute;
