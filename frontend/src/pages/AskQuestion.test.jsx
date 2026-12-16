@@ -214,3 +214,19 @@ test('voice input waits for browser start, preserves typed words and requires ex
  expect(await screen.findByText('A heap is a tree.')).toBeTruthy();
  expect(axios.post).toHaveBeenCalledTimes(1);
 });
+
+test('titled and grouped citations link to the correct passage while inline code stays literal', async () => {
+  const answer = sourcedAnswer('Data Structures and DFS', 'A, B, D, C, E',
+    'DFS visits **A, B, D, C, E** [P1, “Data Structures and DFS”]. Further notes [P2, P3]. Code `[P1]`.');
+  answer.data.results[0].passages.push({citation:'P2',text:'Second passage.'});
+  axios.post.mockResolvedValueOnce(answer);
+  const user=renderPage();
+  await user.type(screen.getByLabelText('Your question'), 'Birch?{Enter}');
+  await user.click(await screen.findByRole('button',{name:'[P1]'}));
+  expect(screen.getByRole('dialog').querySelector('.highlight').textContent).toContain('A, B, D, C, E');
+  await user.click(screen.getByRole('button',{name:'Close'}));
+  expect(screen.queryByRole('button',{name:'[P3]'})).toBeNull();
+  expect(screen.getByText('[P1]',{selector:'code'})).toBeTruthy();
+  await user.click(screen.getByRole('button',{name:'[P2]'}));
+  expect(screen.getByRole('dialog').querySelector('.highlight').textContent).toContain('Second passage.');
+});
