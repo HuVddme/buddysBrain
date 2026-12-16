@@ -51,10 +51,6 @@ export class AnswerStream {
           this.value = {
             ...this.value,
             speech_signature: data.speech_signature,
-            speech_voice:
-              typeof data.speech_voice === "string"
-                ? data.speech_voice
-                : undefined,
           };
         }
       } else if (data.type === "error") {

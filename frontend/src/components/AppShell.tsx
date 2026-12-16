@@ -389,6 +389,14 @@ function Shell() {
               Uploaded resources are shared.
             </p>
             <p>New chat ⌘/Ctrl K · Sidebar ⌘/Ctrl B</p>
+            {live && (
+              <p>
+                Read aloud by{" "}
+                <a href="https://elevenlabs.io/" target="_blank" rel="noreferrer">
+                  ElevenLabs
+                </a>
+              </p>
+            )}
           </div>
         </dialog>
       </div>

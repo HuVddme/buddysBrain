@@ -63,11 +63,14 @@ function enableBrowserVoice() {
 }
 
 test("only requests signed audio on click and replays the clip without another request", async () => {
-  render(<ReadAloud text={text} signature="answer1" voice="Jessica" />);
+  render(<ReadAloud text={text} signature="answer1" />);
   expect(fetch).not.toHaveBeenCalled();
-  expect(button("Read aloud").title).toContain("Jessica");
+  expect(button("Read aloud").title).toBe("Read aloud");
   read();
-  expect(await screen.findByText("Jessica · ElevenLabs")).toBeTruthy();
+  await screen.findByRole("button", { name: "Pause reading" });
+  const controls = screen.getByRole("group", { name: "Read aloud controls" });
+  expect(controls.textContent).toBe("1×");
+  expect(controls.querySelector("a")).toBeNull();
   expect(fetch).toHaveBeenCalledWith(
     "/api/speech",
     expect.objectContaining({
@@ -93,7 +96,8 @@ test("a provider limit switches to browser speech without speaking markdown or c
   fetch.mockResolvedValue(new Response(null, { status: 429 }));
   render(<ReadAloud text={text} signature="limited" />);
   read();
-  expect(await screen.findByText("Browser voice")).toBeTruthy();
+  await vi.waitFor(() => expect(speechSynthesis.speak).toHaveBeenCalledOnce());
+  expect(screen.getByRole("group").textContent).toBe("");
   expect(speechSynthesis.speak.mock.calls[0][0].text).toBe(
     "A queue is first in, first out.",
   );

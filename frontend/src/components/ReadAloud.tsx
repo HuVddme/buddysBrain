@@ -9,11 +9,9 @@ const rates = [1, 1.25, 1.5, 0.75];
 export default function ReadAloud({
   text,
   signature,
-  voice,
 }: {
   text: string;
   signature?: string;
-  voice?: string;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [rate, setRate] = useState(1);
@@ -105,15 +103,7 @@ export default function ReadAloud({
   if (phase === "idle" || phase === "error")
     return (
       <>
-        <button
-          title={
-            remote
-              ? "Read aloud with " + (voice || "Buddy") + " via ElevenLabs"
-              : "Read aloud with browser voice"
-          }
-          aria-label="Read aloud"
-          onClick={start}
-        >
+        <button title="Read aloud" aria-label="Read aloud" onClick={start}>
           <Volume2 />
         </button>
         {phase === "error" && (
@@ -160,17 +150,7 @@ export default function ReadAloud({
           {rate}×
         </button>
       )}
-      <span role="status">
-        {phase === "browser" ? (
-          "Browser voice"
-        ) : phase === "loading" ? (
-          "Loading audio…"
-        ) : (
-          <a href="https://elevenlabs.io/" target="_blank" rel="noreferrer">
-            {voice === "Jessica" ? "Jessica · ElevenLabs" : "ElevenLabs"}
-          </a>
-        )}
-      </span>
+      {phase === "loading" && <span role="status">Loading audio…</span>}
     </div>
   );
 }

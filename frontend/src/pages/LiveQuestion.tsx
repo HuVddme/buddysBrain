@@ -136,7 +136,6 @@ export default function LiveQuestion() {
           ...evidence,
           text: data.summary,
           speech_signature: data.speech_signature,
-          speech_voice: data.speech_voice,
         },
       ];
       setMessages(completed);

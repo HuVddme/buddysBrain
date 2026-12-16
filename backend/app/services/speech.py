@@ -5,13 +5,13 @@ import re
 
 MAX_ANSWER_LENGTH = 6000
 MAX_SPOKEN_LENGTH = 2000
-JESSICA_ID = "cgSgspJ2msm6clMCkdW9"
+DEFAULT_VOICE_ID = "cgSgspJ2msm6clMCkdW9"
 
 
 def settings():
     return (
         os.getenv("ELEVENLABS_API_KEY", "").strip(),
-        os.getenv("ELEVENLABS_VOICE_ID", "").strip() or JESSICA_ID,
+        os.getenv("ELEVENLABS_VOICE_ID", "").strip() or DEFAULT_VOICE_ID,
         os.getenv("ELEVENLABS_MODEL_ID", "").strip() or "eleven_v4_turbo",
     )
 
@@ -25,7 +25,6 @@ def speech_metadata(answer):
     payload = f"buddy:read-aloud:v1\0{voice}\0{model}\0{answer}".encode()
     return {
         "speech_signature": hmac.digest(key.encode(), payload, "sha256").hex(),
-        "speech_voice": "Jessica" if voice == JESSICA_ID else "Buddy",
     }
 
 

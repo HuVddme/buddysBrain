@@ -105,7 +105,6 @@ export default function Answer({
             key={answerId}
             text={text}
             signature={answer.speech_signature}
-            voice={answer.speech_voice}
           />
           {regenerate && (
             <button

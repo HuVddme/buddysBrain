@@ -681,19 +681,15 @@ body:has(dialog[open]) {
     align-items: center;
     background: var(--wash);
     border-radius: 10px;
-    padding-right: 10px;
     color: var(--blue);
   }
   .voice-controls button {
     color: inherit;
   }
   .voice-controls span {
-    margin-left: 4px;
+    margin: 0 10px 0 4px;
     font-size: 12px;
     color: var(--muted);
-  }
-  .voice-controls a:hover {
-    text-decoration: underline;
   }
   .followups {
     justify-content: flex-start;
@@ -955,6 +951,11 @@ body:has(dialog[open]) {
     color: var(--muted);
     margin-top: 18px;
     font-size: 14px;
+  }
+
+  .settings p a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .practice {

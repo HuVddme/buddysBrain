@@ -44,7 +44,7 @@ def test_answer_signature_is_only_sent_on_completed_answers(enabled, client, mon
     response = client.post("/search", json={"query": "Heap?"}, headers={"accept": "text/event-stream"})
     events = [json.loads(e[6:]) for e in response.text.strip().split("\n\n")]
     assert events[-1] == {"type": "done", **speech_metadata(TEXT)}
-    assert events[-1]["speech_voice"] == "Jessica"
+    assert set(events[-1]) == {"type", "speech_signature"}
     assert all("speech_signature" not in e for e in events[:-1])
     assert "test-voice-secret" not in response.text
     assert client.post("/search", json={"query": "Heap?"}).json()["speech_signature"] == body()["signature"]
@@ -60,7 +60,6 @@ def test_unauthorized_or_oversized_speech_never_spends_credits(client, enabled, 
         assert client.post("/speech", json=payload).status_code == status
     current = body()
     monkeypatch.setenv("ELEVENLABS_VOICE_ID", "anotherVoice")
-    assert speech_metadata(TEXT)["speech_voice"] == "Buddy"
     assert client.post("/speech", json=current).status_code == 403
     enabled.assert_not_awaited()
 

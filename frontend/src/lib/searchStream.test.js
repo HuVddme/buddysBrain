@@ -58,5 +58,6 @@ test('only the completed answer receives a narration signature',()=>{
  parser.consume(sources+delta);
  expect(parser.value.speech_signature).toBeUndefined();
  parser.consume(sources+delta+event({type:'done',speech_signature:'proof',speech_voice:'Jessica'}));
- expect(parser.finish()).toMatchObject({summary:'A heap',speech_signature:'proof',speech_voice:'Jessica'});
+ expect(parser.finish()).toMatchObject({summary:'A heap',speech_signature:'proof'});
+ expect(parser.finish()).not.toHaveProperty('speech_voice');
 });

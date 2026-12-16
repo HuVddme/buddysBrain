@@ -32,7 +32,6 @@ export interface IngestionJob {
 }
 export interface ChatMessage {
   speech_signature?: string;
-  speech_voice?: string;
   id?: string;
   previousQuestion?: string;
   streaming?: boolean;
@@ -45,7 +44,6 @@ export interface ChatMessage {
 }
 export interface SearchResponse {
   speech_signature?: string;
-  speech_voice?: string;
   summary: string | null;
   results: Resource[];
   answer_status?: string;
