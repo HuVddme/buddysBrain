@@ -52,3 +52,11 @@ test('cancellation does not publish late updates or fallback answers',async()=>{
  await expect(searchWithStream('/api','question',abort.signal,update)).rejects.toMatchObject({code:'ERR_CANCELED'});
  expect(update).not.toHaveBeenCalled();
 });
+
+test('only the completed answer receives a narration signature',()=>{
+ const parser=new AnswerStream(()=>{});
+ parser.consume(sources+delta);
+ expect(parser.value.speech_signature).toBeUndefined();
+ parser.consume(sources+delta+event({type:'done',speech_signature:'proof',speech_voice:'Jessica'}));
+ expect(parser.finish()).toMatchObject({summary:'A heap',speech_signature:'proof',speech_voice:'Jessica'});
+});

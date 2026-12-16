@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { stopReading } from "./voice";
 
 export function speechFailure(code: string): string {
   const messages: Record<string, string> = {
@@ -184,6 +185,7 @@ export function useSpeechInput(setQuestion: (text: string) => void) {
       setError(speechFailure("timeout"));
     }, 15_000);
     try {
+      stopReading();
       window.speechSynthesis?.cancel();
       recognition.start();
     } catch (failure) {

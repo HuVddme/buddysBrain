@@ -45,8 +45,19 @@ export class AnswerStream {
           ...this.value,
           summary: (this.value.summary || "") + data.text,
         };
-      else if (data.type === "done") this.done = true;
-      else if (data.type === "error") {
+      else if (data.type === "done") {
+        this.done = true;
+        if (typeof data.speech_signature === "string") {
+          this.value = {
+            ...this.value,
+            speech_signature: data.speech_signature,
+            speech_voice:
+              typeof data.speech_voice === "string"
+                ? data.speech_voice
+                : undefined,
+          };
+        }
+      } else if (data.type === "error") {
         this.failed = true;
         this.value = {
           ...this.value,

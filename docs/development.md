@@ -367,6 +367,27 @@ in a `VITE_*` variable.
   If a browser cannot provide speech recognition, use a supported browser or type;
   this app does not currently upload audio to its own transcription endpoint.
 
+### Read aloud
+
+Set `ELEVENLABS_API_KEY` on the backend to enable optional narration of new live
+answers. The default voice is Jessica (`cgSgspJ2msm6clMCkdW9`). Set
+`ELEVENLABS_VOICE_ID` and `ELEVENLABS_MODEL_ID` to change the voice or model
+(default `eleven_v4_turbo`), then redeploy. Check the
+[voice retirement schedule](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices)
+before selecting a voice.
+
+A completed search returns a signature for the exact answer. Selecting Read aloud
+sends the answer and signature to `POST /speech`. Only the cleaned answer text
+goes to ElevenLabs for synthesis. The browser streams MP3 where supported and
+keeps the last five completed clips in memory for replay. Older answers, failed
+requests, and responses over 2,000 spoken characters use browser speech when
+available. Changing keys, voices, or models invalidates previous signatures.
+
+The backend reserves characters before synthesis, including failed attempts.
+The defaults are 2,000 per visitor per UTC day, 4,000 across the site per UTC
+day, and 15,000 per UTC calendar month. See `backend/.env.example` to adjust
+these limits independently of chat. Provider billing periods may differ.
+
 Changing credentials does not migrate existing media. The original Cloudinary
 account owner must still rotate the credentials exposed in repository history.
 Deploying this version requires your own services; no changes here update the original site.

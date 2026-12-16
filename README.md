@@ -9,6 +9,7 @@ Buddy’s Brain helps students turn notes, documents, articles, and videos into 
 ## What you can do
 
 - **Ask about your material.** Type a question or dictate it in a supported browser, then watch the answer appear as Buddy responds.
+- **Listen to an answer.** Select the speaker under a live answer to hear it read by [ElevenLabs](https://elevenlabs.io/). Pause, replay, or change the speed. Your browser’s voice can take over when live narration is unavailable.
 - **Check the sources.** Select an inline citation to read the original passages behind an answer. Each answer keeps its own sources, so earlier conversations remain easy to follow.
 - **Grow the library.** Add PDFs, Word (.docx) documents, text notes, images, articles, or YouTube links. Document uploads show their progress and let you retry recoverable failures. Repeated uploads of the same document are recognized.
 - **Try it without setup.** Explore three sample lessons and six prepared answers, with supporting passages and downloadable notes. The demo needs no account or API key and makes no live AI requests.

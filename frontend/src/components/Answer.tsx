@@ -1,15 +1,9 @@
-import { lazy, Suspense, useState, useRef, useEffect } from "react";
-import {
-  Bookmark,
-  Check,
-  Copy,
-  RotateCcw,
-  Volume2,
-  Square,
-} from "lucide-react";
+import { lazy, Suspense, useState, useEffect } from "react";
+import { Bookmark, Check, Copy, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStudy } from "../lib/study";
 import type { ChatMessage, Resource } from "../lib/types";
+import ReadAloud from "./ReadAloud";
 import Buddy from "./Buddy";
 import AnswerSources from "../pages/AnswerSources";
 import SourcePanel from "./SourcePanel";
@@ -31,8 +25,6 @@ export default function Answer({
     label?: string;
   } | null>(null);
   const [copy, setCopy] = useState("");
-  const [speaking, setSpeaking] = useState(false);
-  const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const saved = study.answers.some((item) => item.id === answerId);
   const { text, question, isError, results = [], streaming } = answer;
   useEffect(() => {
@@ -40,27 +32,6 @@ export default function Answer({
     const timer = setTimeout(() => setCopy(""), 2000);
     return () => clearTimeout(timer);
   }, [copy]);
-  useEffect(
-    () => () => {
-      if (utterance.current) window.speechSynthesis?.cancel();
-    },
-    [],
-  );
-  function read() {
-    window.speechSynthesis.cancel();
-    if (speaking) {
-      setSpeaking(false);
-      return;
-    }
-    const speech = new SpeechSynthesisUtterance(text);
-    utterance.current = speech;
-    speech.onend = speech.onerror = () => {
-      utterance.current = null;
-      setSpeaking(false);
-    };
-    setSpeaking(true);
-    window.speechSynthesis.speak(speech);
-  }
   function toggle() {
     update((s) => ({
       ...s,
@@ -130,15 +101,12 @@ export default function Answer({
           >
             {copy === "Copied" ? <Check /> : <Copy />}
           </button>
-          {window.speechSynthesis && (
-            <button
-              title={speaking ? "Stop reading" : "Read aloud"}
-              aria-label={speaking ? "Stop reading" : "Read aloud"}
-              onClick={read}
-            >
-              {speaking ? <Square /> : <Volume2 />}
-            </button>
-          )}
+          <ReadAloud
+            key={answerId}
+            text={text}
+            signature={answer.speech_signature}
+            voice={answer.speech_voice}
+          />
           {regenerate && (
             <button
               title="Regenerate"

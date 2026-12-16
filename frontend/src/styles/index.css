@@ -666,6 +666,7 @@ body:has(dialog[open]) {
   }
   .answer-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     color: var(--muted);
     font-size: 13px;
@@ -674,6 +675,25 @@ body:has(dialog[open]) {
   }
   .answer-actions button {
     font-size: 13px;
+  }
+  .voice-controls {
+    display: inline-flex;
+    align-items: center;
+    background: var(--wash);
+    border-radius: 10px;
+    padding-right: 10px;
+    color: var(--blue);
+  }
+  .voice-controls button {
+    color: inherit;
+  }
+  .voice-controls span {
+    margin-left: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .voice-controls a:hover {
+    text-decoration: underline;
   }
   .followups {
     justify-content: flex-start;

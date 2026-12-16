@@ -129,7 +129,16 @@ export default function LiveQuestion() {
         fail("The answer was incomplete. Try again.");
         return;
       }
-      const completed = [...base, { ...seed, ...evidence, text: data.summary }];
+      const completed = [
+        ...base,
+        {
+          ...seed,
+          ...evidence,
+          text: data.summary,
+          speech_signature: data.speech_signature,
+          speech_voice: data.speech_voice,
+        },
+      ];
       setMessages(completed);
       saveDraft(key, "");
       const id = chat?.id || crypto.randomUUID();
