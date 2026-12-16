@@ -303,3 +303,28 @@ def test_cors_exposes_retry_headers_only_to_configured_frontend(client):
         "Origin": "https://unlisted.example", "Access-Control-Request-Method": "POST",
     })
     assert denied.status_code == 400
+
+
+def test_voice_character_limits_are_separate_and_month_rolls_over(monkeypatch):
+    monkeypatch.setenv("VISITOR_VOICE_CHARACTERS_PER_DAY", "10")
+    monkeypatch.setenv("VOICE_CHARACTERS_PER_DAY", "15")
+    monkeypatch.setenv("VOICE_CHARACTERS_PER_MONTH", "16")
+    store = AtomicCounterStore()
+
+    async def run():
+        quota = UsageLimiter(store)
+        await quota.reserve_speech("a", 10, NOW)
+        with pytest.raises(HTTPException) as visitor:
+            await quota.reserve_speech("a", 1, NOW)
+        assert visitor.value.headers["X-Error-Code"] == "visitor_voice_day_limit"
+        await quota.reserve_speech("b", 5, NOW)
+        with pytest.raises(HTTPException) as shared:
+            await quota.reserve_speech("c", 1, NOW)
+        assert shared.value.headers["X-Error-Code"] == "voice_day_limit"
+        with pytest.raises(HTTPException) as month:
+            await quota.reserve_speech("b", 2, NOW + timedelta(days=1))
+        assert month.value.headers["X-Error-Code"] == "voice_month_limit"
+        await quota.reserve_speech("a", 10, NOW.replace(month=11))
+        await quota.reserve(visitor_key="a", now=NOW)
+
+    asyncio.run(run())

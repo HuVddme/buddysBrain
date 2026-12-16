@@ -64,8 +64,30 @@ class UsageLimiter:
             ("global", "day", day, day + timedelta(days=1), daily_limit,
              "Today's live allowance is used up. Explore the demo or try again after midnight UTC."),
         ])
+        await self._reserve_windows(windows, now, cost)
+
+    async def reserve_speech(self, visitor, characters, now=None):
+        """Independent character budgets so playback cannot consume the chat allowance."""
+        if characters < 1:
+            raise ValueError("Speech must be nonempty")
+        now = now or datetime.now(timezone.utc)
+        day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        month = day.replace(day=1)
+        next_month = (month + timedelta(days=32)).replace(day=1)
+        notice = "Buddy’s voice allowance has been reached. Try the browser voice."
+        windows = [
+            (f"voice:{visitor}", "visitor_voice_day", day, day + timedelta(days=1),
+             configured_limit("VISITOR_VOICE_CHARACTERS_PER_DAY", 2000), notice),
+            ("voice", "voice_day", day, day + timedelta(days=1),
+             configured_limit("VOICE_CHARACTERS_PER_DAY", 4000), notice),
+            ("voice", "voice_month", month, next_month,
+             configured_limit("VOICE_CHARACTERS_PER_MONTH", 15000), notice),
+        ]
+        await self._reserve_windows(windows, now, characters)
+
+    async def _reserve_windows(self, windows, now, cost):
         try:
-            # Include index initialization and both reservations in one deadline.
+            # Include index initialization and all reservations in one deadline.
             async with asyncio.timeout(5):
                 if not self.index_ready:
                     await self.collection.create_index("expires_at", expireAfterSeconds=0)

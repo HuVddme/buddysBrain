@@ -32,6 +32,8 @@ def isolated(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", no_network)
     monkeypatch.setattr(socket, "getaddrinfo", no_network)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    for key in ("ELEVENLABS_API_KEY", "ELEVENLABS_MODEL_ID", "ELEVENLABS_VOICE_ID"):
+        monkeypatch.delenv(key, raising=False)
     monkeypatch.delenv("RESOURCE_ADMIN_TOKEN", raising=False)
     monkeypatch.setenv("VISITOR_RATE_LIMIT_SECRET", "test-only-visitor-secret")
     monkeypatch.delenv("DOCUMENT_INGESTION_ENABLED", raising=False)

@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .routes import resources, search, passage_admin, ingestion
+from .routes import resources, search, passage_admin, ingestion, speech
 
 app = FastAPI()
 
@@ -33,6 +33,7 @@ app.add_middleware(
 # Include routes
 app.include_router(resources.router)
 app.include_router(search.router)
+app.include_router(speech.router)
 app.include_router(passage_admin.router)
 app.include_router(ingestion.router)
 app.include_router(ingestion.admin_router)

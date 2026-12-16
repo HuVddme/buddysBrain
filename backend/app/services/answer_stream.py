@@ -7,6 +7,7 @@ from contextlib import aclosing
 
 from openai import AsyncOpenAI, AuthenticationError, PermissionDeniedError, RateLimitError, APITimeoutError
 from .ai import completion_options
+from .speech import speech_metadata
 from .answers import answer_messages, MAX_OUTPUT_TOKENS
 from .processing import ProcessingError
 
@@ -44,12 +45,14 @@ def event(kind, **values):
 
 async def search_events(results, question, extra):
     yield event("sources", results=results, **extra)
+    parts = []
     try:
         async with asyncio.timeout(65):
             async with aclosing(answer_deltas(results, question)) as deltas:
                 async for text in deltas:
+                    parts.append(text)
                     yield event("delta", text=text)
-        yield event("done")
+        yield event("done", **speech_metadata("".join(parts)))
     except asyncio.CancelledError:
         # StreamingResponse cancels this generator when the browser disconnects.
         raise

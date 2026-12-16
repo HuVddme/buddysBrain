@@ -5,6 +5,7 @@ from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from ..services.answer_stream import search_events
+from ..services.speech import speech_metadata
 from pymongo.errors import PyMongoError
 from ..models import SearchQuery
 from ..services.embeddings import get_embedding
@@ -140,4 +141,4 @@ async def vector_search_and_summarize(payload: SearchQuery, request: Request):
                 "error": {"code": (exc.headers or {}).get("X-Error-Code", "ai_unavailable"),
                           "message": str(exc.detail)}}
 
-    return {"summary": summary, "results": results, **extra}
+    return {"summary": summary, "results": results, **extra, **speech_metadata(summary)}
