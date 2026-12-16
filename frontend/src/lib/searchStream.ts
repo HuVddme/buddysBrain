@@ -81,6 +81,7 @@ export async function searchWithStream(
   query: string,
   signal: AbortSignal,
   update: (value: SearchResponse) => void,
+  context: { resource_id?: string; previous_question?: string } = {},
 ): Promise<SearchResponse> {
   const parser = new AnswerStream((value) => {
     if (!signal.aborted) update(value);
@@ -89,7 +90,7 @@ export async function searchWithStream(
   try {
     const response = await axios.post<string | SearchResponse>(
       `${base}/search`,
-      { query },
+      { query, ...context },
       {
         timeout: LIVE_TIMEOUT_MS,
         signal,

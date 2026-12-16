@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import AppShell from "./components/AppShell";
+import Library from "./pages/Library";
 import Home from "./pages/Home";
 import SubmitDocument from "./pages/SubmitDocument";
 import AskQuestion from "./pages/AskQuestion";
@@ -11,6 +12,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
           <Route path="/ask" element={<AskQuestion />} />
+          <Route path="/library" element={<Library />} />
           <Route path="/submit" element={<SubmitDocument />} />
           <Route
             path="*"

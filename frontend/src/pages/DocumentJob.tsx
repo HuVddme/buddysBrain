@@ -1,3 +1,4 @@
+import { documentUrl } from "../lib/chat";
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -97,7 +98,7 @@ export default function DocumentJob({
         size="hero"
       />
       {job.status === "succeeded" && <Celebration />}
-      <p className="eyebrow">DOCUMENT PROGRESS</p>
+
       <h1>{job.title || "Your document"}</h1>
       <p role="status" aria-live="polite">
         {(job.status ? labels[job.status] : null) ||
@@ -160,7 +161,10 @@ export default function DocumentJob({
             The document and its passages are saved. Search indexing may take a
             short time to catch up.
           </p>
-          <Link className="btn btn-primary" to="/ask?mode=live">
+          <Link
+            className="btn btn-primary"
+            to={documentUrl(job.resource_id, job.title)}
+          >
             Ask about your document
           </Link>
         </>

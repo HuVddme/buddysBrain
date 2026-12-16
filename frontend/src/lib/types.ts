@@ -16,6 +16,7 @@ export interface Resource {
 }
 export interface IngestionJob {
   job_id: string;
+  resource_id?: string;
   title?: string;
   status?:
     | "queued"
@@ -30,6 +31,8 @@ export interface IngestionJob {
   error?: { message: string };
 }
 export interface ChatMessage {
+  id?: string;
+  previousQuestion?: string;
   streaming?: boolean;
   sender: "user" | "buddy";
   text: string;

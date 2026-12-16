@@ -9,25 +9,28 @@ Buddy’s Brain helps students turn notes, documents, articles, and videos into 
 ## What you can do
 
 - **Ask about your material.** Type a question or dictate it in a supported browser, then watch the answer appear as Buddy responds.
-- **Check the sources.** Open citation chips to read the original passages behind an answer. Each answer keeps its own sources, so earlier conversations remain easy to follow.
+- **Check the sources.** Select an inline citation to read the original passages behind an answer. Each answer keeps its own sources, so earlier conversations remain easy to follow.
 - **Grow the library.** Add PDFs, Word (.docx) documents, text notes, images, articles, or YouTube links. Document uploads show their progress and let you retry recoverable failures. Repeated uploads of the same document are recognized.
 - **Try it without setup.** Explore three sample lessons and six prepared answers, with supporting passages and downloadable notes. The demo needs no account or API key and makes no live AI requests.
-- **Pick up where you left off.** Demo lesson progress stays in your browser, with a shortcut to your last answer.
-- **Study comfortably.** Use the site on desktop or mobile, switch to dark mode, and navigate with a keyboard. Completion sounds are optional and off by default; motion follows your device’s accessibility preference.
+- **Study one resource.** Select a title in the [library](https://buddysbrain.vercel.app/library) to ask questions using only that resource. Bookmark materials to group them by course.
+- **Practice from your answers.** Save answers for flashcards or a written quiz. Compare your response with the saved explanation and mark what needs practice.
+- **Pick up where you left off.** Reopen a recent conversation or return to the last lesson you studied. Draft questions stay in the current tab.
+- **Study comfortably.** Use the site on desktop or mobile, switch to dark mode, and navigate with a keyboard. Completion sounds are optional and off by default. Motion follows your device’s accessibility preference.
 
 ## Start exploring
 
 1. **Explore demo** to try sample lessons on limits and continuity, binary heaps, and database normalization. Choose a question to see its saved answer and supporting notes.
-2. **Ask live** to ask your own question about the connected library. Open the sources under the answer to read the evidence for yourself.
+2. Type a question on the homepage or choose **New chat** to ask about the shared library. Open the sources under the answer to read the evidence for yourself.
 3. **Add a resource** to share useful course material. For documents, follow the processing status and return when it is ready. New material may take a moment to appear in search.
 
 ## A few things to know
 
-- **This is a shared library.** There are no separate student accounts or private document collections. Only add material you have permission to share, and leave out confidential or personal information.
-- **Answers still need checking.** AI can make mistakes. Answers without supporting library material are labeled as general knowledge; Buddy does not perform a live web search.
+- **This is a shared library.** Anyone can access shared resources. Only add material you have permission to share, and leave out confidential or personal information.
+- **Your study history stays in this browser.** Buddy keeps up to 25 recent chats with the latest 20 exchanges in each. Deleting a chat leaves separately bookmarked answers in Saved answers. Clearing site data removes your local history and bookmarks.
+- **Answers still need checking.** AI can make mistakes. Answers without supporting library material are labeled as general knowledge. Buddy does not perform a live web search.
 - **The demo and live library are separate.** Demo answers are saved examples based on original sample notes, not answers generated from your uploads.
 - **Live usage is limited.** Shared and per-visitor allowances help keep the public site available. If AI generation fails after finding sources, you can still read those sources.
-- **Voice input depends on your browser.** It has been verified in Chrome. Dia currently fails to reach its speech-recognition service; typing remains available.
+- **Voice input depends on your browser.** It has been verified in Chrome. Dia currently fails to reach its speech-recognition service. Typing remains available.
 - **Uploads have a size limit.** The live site accepts files up to 4 MB and explains unsupported files or processing failures.
 
 ## About this version

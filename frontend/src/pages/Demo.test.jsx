@@ -2,8 +2,9 @@ import React from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter,Routes, Route } from 'react-router-dom';
 import axios from 'axios';
+import AppShell from '../components/AppShell';
 import AskQuestion from './AskQuestion';
 import SubmitDocument from './SubmitDocument';
 import { lessons, lessonPassages } from '../demo/lessons';
@@ -11,6 +12,7 @@ import { lessons, lessonPassages } from '../demo/lessons';
 vi.mock('axios', () => ({ default: { post: vi.fn() } }));
 
 beforeEach(() => {
+  sessionStorage.clear();
   vi.stubEnv('VITE_API_BASE_URL', '');
   vi.stubEnv('VITE_ENABLE_LIVE', 'false');
   vi.stubGlobal('SpeechRecognition', undefined);
@@ -26,7 +28,7 @@ function renderPage(Component = AskQuestion, path = '/ask') {
 
 test('all six saved answers have real sample passages and work without a service', async () => {
   const user = renderPage();
-  expect(screen.getByText('Demo · saved examples')).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'Sample lessons'})).toBeTruthy();
   expect(screen.queryByLabelText('Your question')).toBeNull();
   expect(screen.getByRole('button', { name: 'Ask live' }).disabled).toBe(true);
   for (const lesson of lessons) {
@@ -34,7 +36,7 @@ test('all six saved answers have real sample passages and work without a service
     expect(screen.getByRole('link', { name: 'Download sample notes' }).getAttribute('download')).toBe(`${lesson.id}.txt`);
     for (const item of lesson.questions) {
       await user.click(screen.getByRole('button', { name: item.question }));
-      expect(screen.getByText('Saved sample answer · not generated live')).toBeTruthy();
+      await user.click(screen.getByText('Supporting passages'));
       expect(screen.getByText(item.answer)).toBeTruthy();
       for (const number of item.passages) {
         const passage = lessonPassages(lesson)[number - 1];
@@ -65,7 +67,7 @@ test('uploads explain the demo state instead of exposing a broken form', () => {
   renderPage(SubmitDocument, '/submit');
   expect(screen.getByRole('heading', { name: 'Uploads are not enabled yet' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Explore demo' }).getAttribute('href')).toBe('/ask');
-  expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Add to library' })).toBeNull();
   expect(axios.post).not.toHaveBeenCalled();
 });
 
@@ -77,7 +79,7 @@ test('explicit live mode preserves sources and question when AI generation fails
     results: [{ _id: 'r1', title: 'Saved limits lesson', summary: 'A saved resource summary.',
       media_type: 'document', media_link: 'https://example.com/limits.txt' }] } });
   const user = renderPage();
-  await user.click(screen.getByRole('button', { name: 'Ask live' }));
+  await user.click(screen.getByRole('link', { name: 'Ask live' }));
   await user.type(screen.getByLabelText('Your question'), 'Explain limits{Enter}');
   expect(await screen.findByText('AI processing timed out. Retrieved sources are available below.')).toBeTruthy();
   expect(screen.getByText('A saved resource summary.')).toBeTruthy();
@@ -138,12 +140,14 @@ test('switching to demo cancels the browser request and does not make another ca
   vi.stubEnv('VITE_ENABLE_LIVE', 'true');
   vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test');
   axios.post.mockReturnValue(new Promise(() => {}));
-  const user = renderPage(AskQuestion, '/ask?mode=live');
+  render(<MemoryRouter initialEntries={['/ask?mode=live']}><Routes><Route element={<AppShell/>}><Route path="/ask" element={<AskQuestion/>}/></Route></Routes></MemoryRouter>);
+  const user=userEvent.setup();
+  vi.stubGlobal('scrollTo',vi.fn());
   await user.type(screen.getByLabelText('Your question'), 'Explain limits{Enter}');
   const signal = axios.post.mock.calls[0][2].signal;
-  await user.click(screen.getByRole('button', { name: 'Explore demo' }));
+  await user.click(screen.getByRole('link', { name: 'Sample lessons' }));
   expect(signal.aborted).toBe(true);
-  expect(screen.getByText('Demo · saved examples')).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'Sample lessons'})).toBeTruthy();
   expect(axios.post).toHaveBeenCalledTimes(1);
 });
 
@@ -153,16 +157,16 @@ test('upload errors preserve the form and block duplicate submissions', async ()
   let reject;
   axios.post.mockReturnValue(new Promise((resolve, fail) => { reject = fail; }));
   const user = renderPage(SubmitDocument, '/submit');
-  await user.type(screen.getByLabelText('Title:'), 'Limits');
-  await user.selectOptions(screen.getByLabelText('Media Type:'), 'article');
-  await user.type(screen.getByLabelText('Article URL:'), 'https://example.com/limits');
-  await user.type(screen.getByLabelText('Course Name:'), 'CALC101');
-  await user.type(screen.getByLabelText('Description:'), 'A lesson');
-  await user.dblClick(screen.getByRole('button', { name: 'Submit' }));
+  await user.type(screen.getByLabelText('Title'), 'Limits');
+  await user.selectOptions(screen.getByLabelText('Material'), 'article');
+  await user.type(screen.getByLabelText('Article URL'), 'https://example.com/limits');
+  await user.type(screen.getByLabelText('Course'), 'CALC101');
+  await user.type(screen.getByLabelText('Description'), 'A lesson');
+  await user.dblClick(screen.getByRole('button', { name: 'Add to library' }));
   expect(axios.post).toHaveBeenCalledTimes(1);
   expect(axios.post.mock.calls[0][2].timeout).toBe(90000);
   reject({ response: { status: 429, data: { detail: 'Daily allowance reached.' } } });
   expect(await screen.findByRole('alert')).toBeTruthy();
-  expect(screen.getByLabelText('Title:').value).toBe('Limits');
-  expect(screen.getByRole('button', { name: 'Submit' }).disabled).toBe(false);
+  expect(screen.getByLabelText('Title').value).toBe('Limits');
+  expect(screen.getByRole('button', { name: 'Add to library' }).disabled).toBe(false);
 });

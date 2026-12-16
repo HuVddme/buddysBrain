@@ -25,12 +25,12 @@ test('link submissions send only fields accepted by the validated API', async ()
   axios.post.mockRejectedValue({ response: { status: 503, data: { detail: 'Service unavailable' } } });
   render(<MemoryRouter><SubmitDocument /></MemoryRouter>);
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Title:'), 'Heaps');
-  await user.selectOptions(screen.getByLabelText('Media Type:'), 'article');
-  await user.type(screen.getByLabelText('Article URL:'), 'https://example.com/heaps');
-  await user.type(screen.getByLabelText('Course Name:'), 'CS101');
-  await user.type(screen.getByLabelText('Description:'), 'Study notes');
-  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  await user.type(screen.getByLabelText('Title'), 'Heaps');
+  await user.selectOptions(screen.getByLabelText('Material'), 'article');
+  await user.type(screen.getByLabelText('Article URL'), 'https://example.com/heaps');
+  await user.type(screen.getByLabelText('Course'), 'CS101');
+  await user.type(screen.getByLabelText('Description'), 'Study notes');
+  await user.click(screen.getByRole('button', { name: 'Add to library' }));
   expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Service unavailable');
   expect(axios.post).toHaveBeenCalledWith('/api/resources', {
     title: 'Heaps', media_type: 'article', media_link: 'https://example.com/heaps',
@@ -50,19 +50,19 @@ test.each([false, true])('completed upload uses the saved title and live link (d
   axios.post.mockResolvedValue({ data: { _id: 'saved-id', title: 'Original saved title', duplicate } });
   const user = userEvent.setup();
   render(<MemoryRouter><SubmitDocument /></MemoryRouter>);
-  await user.type(screen.getByLabelText('Title:'), 'A newly typed title');
-  await user.selectOptions(screen.getByLabelText('Media Type:'), 'document');
-  await user.upload(screen.getByLabelText('Document:'), new File(['notes'], 'notes.txt', { type: 'text/plain' }));
-  await user.type(screen.getByLabelText('Course Name:'), 'CS101');
-  await user.type(screen.getByLabelText('Description:'), 'Notes');
-  await user.click(screen.getByRole('button', { name: 'Submit' }));
+  await user.type(screen.getByLabelText('Title'), 'A newly typed title');
+  await user.selectOptions(screen.getByLabelText('Material'), 'document');
+  await user.upload(screen.getByLabelText('Choose document'), new File(['notes'], 'notes.txt', { type: 'text/plain' }));
+  await user.type(screen.getByLabelText('Course'), 'CS101');
+  await user.type(screen.getByLabelText('Description'), 'Notes');
+  await user.click(screen.getByRole('button', { name: 'Add to library' }));
   expect(await screen.findByRole('heading', { name: duplicate ? 'Already in the library' : 'Resource saved' })).toBeTruthy();
   expect(screen.getByText('"Original saved title" is in the library.')).toBeTruthy();
   expect(screen.queryByText(/being processed/)).toBeNull();
-  expect(screen.getByRole('link', { name: 'Ask Buddy' }).getAttribute('href')).toBe('/ask?mode=live');
+  expect(screen.getByRole('link', { name: 'Ask Buddy' }).getAttribute('href')).toBe('/ask?mode=live&resource=saved-id&title=Original+saved+title');
   await user.click(screen.getByRole('button', { name: 'Submit Another' }));
-  expect(screen.getByLabelText('Title:').value).toBe('');
-  expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
+  expect(screen.getByLabelText('Title').value).toBe('');
+  expect(screen.getByRole('button', { name: 'Add to library' })).toBeTruthy();
 });
 
 test('failed job retries the saved upload without uploading its file again', async () => {

@@ -21,6 +21,10 @@
           "destination": "/index.html"
         },
         {
+          "source": "/library",
+          "destination": "/index.html"
+        },
+        {
           "source": "/submit",
           "destination": "/index.html"
         }

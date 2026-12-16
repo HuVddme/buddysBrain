@@ -1,10 +1,5 @@
-import { useState, useRef, type FormEvent, type ChangeEvent } from "react";
-import { PageHeader } from "../components/ui";
-import {
-  FileText as FiFileText,
-  Check as FiCheck,
-  ArrowRight as FiArrowRight,
-} from "lucide-react";
+import { useState, useRef, type FormEvent } from "react";
+import { UploadCloud, ArrowRight, FileText } from "lucide-react";
 import type { Resource, IngestionJob } from "../lib/types";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -35,7 +30,8 @@ function savedJob(jobId: string | null): IngestionJob | null {
 const SubmitDocumentPage = () => {
   const { playCompletion } = usePreferences();
   const [params, setParams] = useSearchParams();
-  const [mediaType, setMediaType] = useState("");
+  const [mediaType, setMediaType] = useState("document");
+  const [dragging, setDragging] = useState(false);
   const [description, setDescription] = useState("");
   const [courseName, setCourseName] = useState("");
   const [title, setTitle] = useState("");
@@ -142,9 +138,29 @@ const SubmitDocumentPage = () => {
     }
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setUploadFile(e.target.files?.[0] || null);
-  };
+  function selectFile(file?: File) {
+    setDragging(false);
+    setError("");
+    setUploadFile(null);
+    if (!file) return;
+    const match = file.name.match(/\.(pdf|docx|txt|png|jpe?g|webp|gif)$/i);
+    if (!match || !file.size || file.size > uploadLimitBytes()) {
+      setError(
+        !file.size
+          ? "Choose a file that isn’t empty."
+          : !match
+            ? "Choose a PDF, DOCX, TXT or supported image."
+            : "Choose a file under " +
+              (API_BASE_URL === "/api" ? 4 : 10) +
+              " MB.",
+      );
+      return;
+    }
+    if (!title.trim() || title === uploadFile?.name.replace(/\.[^.]+$/, ""))
+      setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, 200));
+    setMediaType(/^(pdf|docx|txt)$/i.test(match[1]) ? "document" : "image");
+    setUploadFile(file);
+  }
 
   if (!API_BASE_URL)
     return (
@@ -167,6 +183,9 @@ const SubmitDocumentPage = () => {
           apiBase={API_BASE_URL}
           onNewUpload={() => {
             setJob(null);
+            setTitle("");
+            setDescription("");
+            setError("");
             setParams({}, { replace: true });
             setUploadFile(null);
             try {
@@ -178,6 +197,7 @@ const SubmitDocumentPage = () => {
         />
       ) : submitted ? (
         <SubmittedPage
+          resourceId={submitted._id}
           title={submitted.title || title}
           duplicate={submitted.duplicate}
           onNewUpload={() => {
@@ -189,249 +209,148 @@ const SubmitDocumentPage = () => {
           }}
         />
       ) : (
-        <div>
-          <PageHeader
-            eyebrow="BUILD YOUR LIBRARY"
-            title="Share a little wisdom."
-          >
-            Add a resource to the connected library, then ask Buddy about it.
-          </PageHeader>
-          <div className="submission-layout">
-            <section className="submission-card">
-              <div className="form-heading">
-                <span className="section-icon">
-                  <FiFileText aria-hidden="true" />
-                </span>
-                <div>
-                  <h2>Resource details</h2>
-                  <p>A little context makes it easier to find.</p>
+        <section className="content-page upload-page">
+          <h1>Add a resource</h1>
+          <form onSubmit={handleSubmit}>
+            <fieldset disabled={submitting}>
+              <div className="field">
+                <label htmlFor="mediaType">Material</label>
+                <select
+                  id="mediaType"
+                  value={mediaType}
+                  onChange={(e) => {
+                    setMediaType(e.target.value);
+                    setUploadFile(null);
+                    setUploadLink("");
+                    setError("");
+                  }}
+                >
+                  <option value="document">Document</option>
+                  <option value="image">Image</option>
+                  <option value="article">Article</option>
+                  <option value="video">YouTube video</option>
+                </select>
+              </div>
+              {mediaType === "article" || mediaType === "video" ? (
+                <div className="field">
+                  <label htmlFor="url">
+                    {mediaType === "article" ? "Article URL" : "Video URL"}
+                  </label>
+                  <input
+                    id="url"
+                    type="url"
+                    required
+                    maxLength={2048}
+                    value={uploadLink}
+                    placeholder="https://"
+                    onChange={(e) => setUploadLink(e.target.value)}
+                  />
+                </div>
+              ) : (
+                <label
+                  className={"drop" + (dragging ? " dragging" : "")}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (!submitting) selectFile(e.dataTransfer.files[0]);
+                  }}
+                >
+                  <input
+                    type="file"
+                    aria-label={
+                      mediaType === "document"
+                        ? "Choose document"
+                        : "Choose image"
+                    }
+                    accept={
+                      mediaType === "document"
+                        ? ".pdf,.docx,.txt"
+                        : ".png,.jpg,.jpeg,.webp,.gif"
+                    }
+                    onChange={(e) => {
+                      selectFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <UploadCloud />
+                  <strong>{uploadFile?.name || "Drop a file or browse"}</strong>
+                  <small>
+                    {mediaType === "document"
+                      ? "PDF, DOCX, TXT"
+                      : "PNG, JPG, WebP, GIF"}{" "}
+                    · {API_BASE_URL === "/api" ? 4 : 10} MB max
+                  </small>
+                </label>
+              )}
+              <div className="split">
+                <div className="field">
+                  <label htmlFor="title">Title</label>
+                  <input
+                    id="title"
+                    required
+                    maxLength={200}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="course">Course</label>
+                  <input
+                    id="course"
+                    required
+                    maxLength={200}
+                    value={courseName}
+                    onChange={(e) => setCourseName(e.target.value)}
+                  />
                 </div>
               </div>
-              <form
-                onSubmit={handleSubmit}
-                className="form-container"
-                aria-busy={submitting}
-              >
-                {error && (
-                  <p className="error" role="alert">
-                    <Buddy mood="curious" />
-                    {error}
-                  </p>
-                )}
-                <fieldset disabled={submitting} className="submission-fields">
-                  <p className="form-step">
-                    <span>1</span> Give it a name
-                  </p>
-                  {/* Title */}
-                  <div className="form-group-row">
-                    <label htmlFor="title">Title:</label>
-                    <input
-                      type="text"
-                      id="title"
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. A guide to binary heaps"
-                      maxLength={200}
-                      required
-                    />
-                  </div>
-
-                  <p className="form-step">
-                    <span>2</span> Choose your material
-                  </p>
-                  {/* Media Type */}
-                  <div className="form-group-row">
-                    <label htmlFor="mediaType">Media Type:</label>
-                    <select
-                      id="mediaType"
-                      required
-                      value={mediaType}
-                      onChange={(e) => {
-                        setMediaType(e.target.value);
-                        setUploadLink("");
-                        setUploadFile(null);
-                      }}
-                    >
-                      <option value="" disabled>
-                        Select type
-                      </option>
-                      <option value="article">Article</option>
-                      <option value="video">YouTube Video</option>
-                      <option value="document">Document</option>
-                      <option value="image">Image</option>
-                    </select>
-                  </div>
-
-                  {/* Upload Field for Link */}
-                  {(mediaType === "article" || mediaType === "video") && (
-                    <div className="form-group-row">
-                      <label htmlFor="uploadLink">
-                        {mediaType === "article"
-                          ? "Article URL:"
-                          : "YouTube URL:"}
-                      </label>
-                      <input
-                        type="text"
-                        id="uploadLink"
-                        maxLength={2048}
-                        required
-                        placeholder={
-                          mediaType === "article"
-                            ? "E.g. https://towardsdatascience.com/..."
-                            : "E.g. https://www.youtube.com/watch?v=..."
-                        }
-                        value={uploadLink}
-                        onChange={(e) => setUploadLink(e.target.value)}
-                      />
-                    </div>
-                  )}
-
-                  {/* Upload Field for File */}
-                  {(mediaType === "document" || mediaType === "image") && (
-                    <div className="form-group-row">
-                      <label htmlFor="uploadFile">
-                        {mediaType === "document" ? "Document:" : "Image:"}
-                      </label>
-                      <input
-                        type="file"
-                        id="uploadFile"
-                        aria-required="true"
-                        accept={
-                          mediaType === "document"
-                            ? ".pdf,.docx,.txt"
-                            : ".png,.jpg,.jpeg,.webp,.gif"
-                        }
-                        onChange={handleFileChange}
-                      />
-                      {uploadFile && (
-                        <p className="file-info">Selected: {uploadFile.name}</p>
-                      )}
-                      <p className="file-info">
-                        Maximum file size:{" "}
-                        {API_BASE_URL === "/api" ? "4" : "10"} MB.
-                      </p>
-                    </div>
-                  )}
-
-                  <p className="form-step">
-                    <span>3</span> Add a little context
-                  </p>
-                  {/* Course */}
-                  <div className="form-group-row">
-                    <label htmlFor="courseName">Course Name:</label>
-                    <input
-                      type="text"
-                      id="courseName"
-                      maxLength={200}
-                      required
-                      value={courseName}
-                      onChange={(e) => setCourseName(e.target.value)}
-                      placeholder="E.g. Intro to Computer Science"
-                    />
-                  </div>
-
-                  {/* Description */}
-                  <div className="form-group-row">
-                    <label htmlFor="description">Description:</label>
-                    <textarea
-                      id="description"
-                      maxLength={4000}
-                      required
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="E.g. This PDF gives a clear explanation of heaps..."
-                      rows={4}
-                    />
-                  </div>
-
-                  <div className="form-submit">
-                    <p>All fields are required.</p>
-                    <button type="submit" className="btn btn-primary">
-                      {submitting ? "Submitting..." : "Submit"}
-                      <FiArrowRight aria-hidden="true" />
-                    </button>
-                  </div>
-                </fieldset>
-                {submitting && (
-                  <div className="thinking-state" role="status">
-                    <Buddy mood="thinking" />
-                    <div>
-                      <p>Buddy is saving your resource…</p>
-                      <div className="answer-skeleton" aria-hidden="true">
-                        <span />
-                        <span />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </form>
-            </section>
-            <aside className="submission-guide">
-              <section className="resource-draft" aria-label="Resource preview">
-                <span className="badge">Live preview · not submitted</span>
-                <FiFileText aria-hidden="true" />
-                <h3>{title.trim() || "Your resource title"}</h3>
-                <span className="draft-course">
-                  {courseName.trim() || "Course or subject"}
-                </span>
-                <p>
-                  {description.trim() ||
-                    "A short description helps others know what’s inside."}
-                </p>
-                <small>
-                  {uploadFile?.name ||
-                    uploadLink ||
-                    "Choose a file or add a link"}
-                </small>
-              </section>
-              <p className="eyebrow">FROM NOTES TO KNOWLEDGE</p>
-              <h2>What happens next?</h2>
-              <ol>
-                <li>
-                  <span>1</span>
-                  <div>
-                    <strong>Add your material</strong>
-                    <p>Choose a document, image, article, or YouTube video.</p>
-                  </div>
-                </li>
-                <li>
-                  <span>2</span>
-                  <div>
-                    <strong>Let Buddy prepare it</strong>
-                    <p>
-                      Documents show their processing status here. You can
-                      return to check progress.
-                    </p>
-                  </div>
-                </li>
-                <li>
-                  <span>3</span>
-                  <div>
-                    <strong>Ask and explore</strong>
-                    <p>
-                      Once ready, your resource can appear in library search.
-                    </p>
-                  </div>
-                </li>
-              </ol>
-              <div className="upload-note">
-                <FiCheck aria-hidden="true" />
-                <p>
-                  Documents: PDF, DOCX, or TXT.
-                  <br />
-                  Maximum file size: {API_BASE_URL === "/api" ? "4" : "10"} MB.
-                </p>
+              <div className="field">
+                <label htmlFor="description">Description</label>
+                <textarea
+                  id="description"
+                  required
+                  rows={3}
+                  maxLength={4000}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
               </div>
-              <p className="privacy-note">
-                This is a shared library. Only add material you have permission
-                to share, and leave out personal or sensitive information.
-              </p>
-            </aside>
-          </div>
-        </div>
+              {title.trim() && (
+                <section className="preview" aria-label="Resource preview">
+                  <FileText />
+                  <div>
+                    <h2>{title}</h2>
+                    <small>{courseName}</small>
+                    <p>{description}</p>
+                  </div>
+                </section>
+              )}
+              <div className="row publish">
+                <p>
+                  Everyone can see this resource. Only share material you have
+                  permission to publish.
+                </p>
+                <button className="btn btn-primary" type="submit">
+                  {submitting ? "Adding…" : "Add to library"}
+                  <ArrowRight />
+                </button>
+              </div>
+            </fieldset>
+            {error && <p role="alert">{error}</p>}
+            {submitting && (
+              <div role="status" className="answer-skeleton">
+                <span />
+                <span />
+              </div>
+            )}
+          </form>
+        </section>
       )}
     </div>
   );
 };
-
 export default SubmitDocumentPage;

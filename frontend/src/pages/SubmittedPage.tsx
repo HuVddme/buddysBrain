@@ -1,13 +1,16 @@
+import { documentUrl } from "../lib/chat";
 import { Link } from "react-router-dom";
 import { ArrowRight as FiArrowRight, Plus as FiPlus } from "lucide-react";
 import Buddy, { Celebration } from "../components/Buddy";
 import { Button } from "../components/ui";
 
 export default function SubmittedPage({
+  resourceId,
   title = "",
   duplicate = false,
   onNewUpload,
 }: {
+  resourceId?: string;
   title?: string;
   duplicate?: boolean;
   onNewUpload: () => void;
@@ -16,7 +19,7 @@ export default function SubmittedPage({
     <section className="completion-card">
       {!duplicate && <Celebration />}
       <Buddy mood="celebrating" size="hero" />
-      <p className="eyebrow">THANK YOU FOR SHARING</p>
+
       <h1>{duplicate ? "Already in the library" : "Resource saved"}</h1>
       <p className="completion-title">
         {title
@@ -29,7 +32,7 @@ export default function SubmittedPage({
           : "Processing is complete. Search indexing may take a short time to catch up."}
       </p>
       <div className="flex flex-wrap justify-center gap-3">
-        <Link to="/ask?mode=live" className="btn btn-primary">
+        <Link to={documentUrl(resourceId, title)} className="btn btn-primary">
           Ask Buddy
           <FiArrowRight aria-hidden="true" />
         </Link>

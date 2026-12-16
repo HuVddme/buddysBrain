@@ -1,573 +1,301 @@
-import { useState, useEffect, useRef } from "react";
-import { ArrowUp as FiArrowUp, BookOpen as FiBookOpen } from "lucide-react";
-import type { Resource, ChatMessage } from "../lib/types";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowUp, Mic, Square, FileText, CornerDownRight } from "lucide-react";
+import { apiBaseUrl, serviceError } from "../lib/liveService";
 import { searchWithStream } from "../lib/searchStream";
-import Buddy from "../components/Buddy";
 import { useSpeechInput } from "../lib/useSpeechInput";
 import { usePreferences } from "../components/preferences";
-import AnswerSources from "./AnswerSources";
-import { youtubeEmbedUrl } from "../lib/youtube";
-import {
-  Mic as FaMicrophone,
-  Square as FaStop,
-  Volume2 as FaVolumeUp,
-  VolumeX as FaVolumeMute,
-} from "lucide-react";
-import { apiBaseUrl, serviceError } from "../lib/liveService";
+import { useStudy } from "../lib/study";
+import { chatUrl, readDraft, saveDraft, rememberChat } from "../lib/chat";
+import type { ChatMessage } from "../lib/types";
+import Buddy from "../components/Buddy";
+import Welcome from "../components/Welcome";
+import Answer from "../components/Answer";
 
-const LiveQuestion = () => {
+const followups = ["Explain simply", "Show an example", "Quiz me"];
+export default function LiveQuestion({ home = false }: { home?: boolean }) {
+  const [params] = useSearchParams();
+  const { study, update, connected } = useStudy();
+  const navigate = useNavigate();
   const { playCompletion } = usePreferences();
-  const [question, setQuestion] = useState("");
+  const chatId = params.get("chat");
+  const chat = study.chats.find((c) => c.id === chatId);
+  const resourceId = chat?.resourceId || params.get("resource") || undefined;
+  const resourceTitle = resourceId
+    ? chat?.resourceTitle || params.get("title") || "Selected resource"
+    : undefined;
+  const key = chat?.id || resourceId || "new";
+  const [question, setQuestion] = useState(() => readDraft(key));
   const speech = useSpeechInput(setQuestion);
-  const recording = speech.busy;
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [selectedResult, setSelectedResult] = useState<Resource | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [audioEnabled, setAudioEnabled] = useState(false);
-  const [selectedVoice, setSelectedVoice] =
-    useState<SpeechSynthesisVoice | null>(null);
-  const videoPreviewUrl =
-    selectedResult?.media_type === "video"
-      ? youtubeEmbedUrl(selectedResult.media_link)
-      : null;
-
-  const requestBusyRef = useRef(false);
-  const requestAbortRef = useRef<AbortController | null>(null);
-  const speechSupported = speech.supported;
-  const audioSupported = Boolean(window.speechSynthesis);
-  const questionInputRef = useRef<HTMLInputElement>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-  const previewRef = useRef<HTMLDialogElement>(null);
-  const previewTriggerRef = useRef<HTMLButtonElement | null>(null);
-  useEffect(() => {
-    if (!selectedResult) return;
-    const dialog = previewRef.current;
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-    };
-  }, [selectedResult]);
-
-  // Voice is optional: typed questions also work without browser speech APIs.
-  useEffect(() => {
-    const synthesis = window.speechSynthesis;
-    const loadVoices = () => {
-      const available = synthesis?.getVoices() || [];
-      setSelectedVoice(
-        available.find((voice) => voice.name === "Google UK English Male") ||
-          available[0] ||
-          null,
-      );
-    };
-    synthesis?.addEventListener("voiceschanged", loadVoices);
-    loadVoices();
-    return () => {
-      requestAbortRef.current?.abort();
-      synthesis?.removeEventListener("voiceschanged", loadVoices);
-      synthesis?.cancel();
-    };
-  }, []);
-
-  // Scroll chat to bottom when messages update
-  useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
+  const [messages, setMessages] = useState<ChatMessage[]>(chat?.messages || []);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const live = apiBaseUrl();
+  const started = messages.length > 0;
+  const last = messages.at(-1);
+  useEffect(() => () => pending.current?.abort(), []);
+  useLayoutEffect(() => {
+    const area = input.current;
+    if (area) {
+      area.style.height = "auto";
+      area.style.height = area.scrollHeight + "px";
     }
-  }, [messages]);
-
-  // Function to speak messages
-  const speakMessage = (text: string) => {
-    if (!audioEnabled || !window.speechSynthesis) return;
-
-    // Cancel any current speech
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    if (selectedVoice) {
-      utterance.voice = selectedVoice;
+    if (!busy) saveDraft(key, question);
+  }, [key, question, busy, started]);
+  useLayoutEffect(() => {
+    const el = thread.current;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [messages, busy]);
+  function fill(value: string) {
+    setQuestion(value);
+    input.current?.focus();
+  }
+  async function submit(value: string, previousQuestion?: string) {
+    const query = value.trim();
+    if (
+      !previousQuestion &&
+      !last?.isError &&
+      last?.sender === "buddy" &&
+      last.question !== query
+    ) {
+      previousQuestion = followups.includes(last.question || "")
+        ? last.previousQuestion
+        : last.question;
     }
-
-    // Customize speech parameters
-    utterance.rate = 1.15; // Speed
-    utterance.pitch = 1.0; // Pitch
-    utterance.volume = 1.0; // Volume
-
-    window.speechSynthesis.speak(utterance);
-  };
-
-  // Function to submit question & call backend
-  const submitQuestion = async () => {
-    if (!question.trim() || recording || requestBusyRef.current) return;
-    requestBusyRef.current = true;
-    requestAbortRef.current = new AbortController();
-
-    const userMessage: ChatMessage = { sender: "user", text: question.trim() };
-    setMessages((prev) => [...prev, userMessage]);
-
-    setIsLoading(true);
-    setSelectedResult(null);
+    if (!live || pending.current || !query || speech.busy) return;
+    const abort = new AbortController();
+    pending.current = abort;
+    setBusy(true);
+    pinned.current = true;
+    saveDraft(key, question || query);
+    const user: ChatMessage = { sender: "user", text: query };
+    const base = [...messages, user];
+    const seed: ChatMessage = {
+      id: crypto.randomUUID(),
+      sender: "buddy",
+      text: "",
+      question: query,
+      previousQuestion,
+    };
+    setMessages(base);
     setQuestion("");
-
-    const answerIndex = messages.length + 1;
-    const replaceAnswer = (answer: ChatMessage) =>
-      setMessages((previous) => [...previous.slice(0, answerIndex), answer]);
+    function fail(message: string, extra: Partial<ChatMessage> = {}) {
+      setMessages([
+        ...base,
+        { ...seed, ...extra, isError: true, text: message },
+      ]);
+      setQuestion(question || query);
+    }
     try {
-      const API_BASE_URL = apiBaseUrl();
-      if (!API_BASE_URL) throw new Error("Search service is not configured.");
       const data = await searchWithStream(
-        API_BASE_URL,
-        userMessage.text,
-        requestAbortRef.current.signal,
+        live,
+        query,
+        abort.signal,
         (partial) => {
-          replaceAnswer({
-            sender: "buddy",
-            question: userMessage.text,
-            text: partial.summary || "",
-            results: partial.results,
-            retrievalNotice: partial.retrieval_notice,
-            streaming: true,
-          });
+          setMessages([
+            ...base,
+            {
+              ...seed,
+              streaming: true,
+              text: partial.summary || "",
+              results: partial.results,
+            },
+          ]);
+        },
+        {
+          ...(resourceId ? { resource_id: resourceId } : {}),
+          ...(previousQuestion ? { previous_question: previousQuestion } : {}),
         },
       );
-      if (requestAbortRef.current.signal.aborted) return;
-      if (!data || !Array.isArray(data.results))
-        throw new Error("Invalid search response");
-      if (
-        data.answer_status !== "unavailable" &&
-        (typeof data.summary !== "string" || !data.summary.trim())
-      ) {
-        throw new Error("Invalid answer");
-      }
-      // Keep the evidence snapshot with its answer; citation labels restart per response.
+      if (abort.signal.aborted) return;
       const evidence = {
-        question: userMessage.text,
         results: data.results,
-        retrievalNotice:
-          typeof data.retrieval_notice === "string"
-            ? data.retrieval_notice
-            : "",
+        retrievalNotice: data.retrieval_notice,
       };
       if (data.answer_status === "unavailable") {
-        const explanation =
-          typeof data.error?.message === "string"
-            ? data.error.message
-            : "AI could not generate an answer.";
-        replaceAnswer({
-          sender: "buddy",
-          isError: true,
-          ...evidence,
-          text: `${explanation}${data.results.length ? " Retrieved sources are available below." : ""}`,
-        });
-        setQuestion(userMessage.text);
-      } else {
-        const buddyResponse: ChatMessage = {
-          sender: "buddy",
-          text: data.summary || "",
-          ...evidence,
-        };
-        replaceAnswer(buddyResponse);
-        playCompletion();
-        try {
-          speakMessage(buddyResponse.text);
-        } catch {
-          /* Speech is optional. */
-        }
-      }
-    } catch (error) {
-      if ((error as { code?: string }).code === "ERR_CANCELED") return;
-      replaceAnswer({
-        sender: "buddy",
-        isError: true,
-        question: userMessage.text,
-        text: serviceError(error),
-      });
-      setQuestion(userMessage.text);
-    } finally {
-      setIsLoading(false);
-      requestBusyRef.current = false;
-    }
-  };
-
-  const toggleRecording = () => {
-    if (!isLoading && speech.phase !== "stopping") speech.toggle(question);
-  };
-
-  const toggleAudio = () => {
-    const newState = !audioEnabled;
-    setAudioEnabled(newState);
-
-    if (!newState) {
-      window.speechSynthesis?.cancel(); // Stop any current speech
-    }
-  };
-
-  const handleResultClick = (result: Resource, trigger: HTMLButtonElement) => {
-    previewTriggerRef.current = trigger;
-    setSelectedResult(result);
-  };
-
-  const handleCloseModal = () => {
-    previewRef.current?.close();
-    setSelectedResult(null);
-    previewTriggerRef.current?.focus({ preventScroll: true });
-  };
-
-  const renderMessageWithLinks = (text: string) => {
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    const parts = text.split(urlRegex);
-    return parts.map((part, index) => {
-      if (part.match(urlRegex)) {
-        return (
-          <a
-            key={index}
-            href={part}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="message-link"
-          >
-            {part}
-          </a>
+        fail(
+          (data.error?.message || "AI could not generate an answer.") +
+            (data.results.length
+              ? " Retrieved sources are available below."
+              : ""),
+          evidence,
         );
+        return;
       }
-      return part;
-    });
-  };
-
-  return (
-    <div className="live-question">
-      <div className="live-content">
-        <div className="live-status">
-          <span className="badge">
-            <span className="status-dot" />
-            Live answers
-          </span>
-          <p>Ask about the library. Check the sources. Daily limits apply.</p>
-        </div>
-
-        {/* Chat messages */}
-        <div
-          className="chat-container"
-          ref={chatContainerRef}
-          role="log"
-          aria-live={isLoading ? "off" : "polite"}
-          aria-label="Live conversation"
+      if (!data.summary?.trim() || !Array.isArray(data.results)) {
+        fail("The answer was incomplete. Try again.");
+        return;
+      }
+      const completed = [...base, { ...seed, ...evidence, text: data.summary }];
+      setMessages(completed);
+      saveDraft(key, "");
+      const id = chat?.id || crypto.randomUUID();
+      const title = chat?.title || query.replace(/\s+/g, " ").slice(0, 80);
+      update((s) => ({
+        ...s,
+        chats: rememberChat(
+          { id, title, messages: completed, resourceId, resourceTitle },
+          s.chats,
+        ),
+      }));
+      if (!chat && connected) navigate(chatUrl(id), { replace: !home });
+      playCompletion();
+    } catch (error) {
+      if (!abort.signal.aborted) fail(serviceError(error));
+    } finally {
+      pending.current = null;
+      if (!abort.signal.aborted) setBusy(false);
+    }
+  }
+  const composer = live && (
+    <div className="composer-wrap">
+      <form
+        className="composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit(question);
+        }}
+      >
+        <textarea
+          id="question"
+          aria-label="Your question"
+          ref={input}
+          rows={1}
+          maxLength={2000}
+          value={question}
+          disabled={busy || speech.busy}
+          placeholder={
+            started
+              ? "Ask a follow-up…"
+              : resourceId
+                ? "Ask about this resource…"
+                : "Ask Buddy anything…"
+          }
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              void submit(question);
+            }
+          }}
+        />
+        <button
+          type="button"
+          className={"icon-button mic" + (speech.busy ? " active" : "")}
+          disabled={busy || !speech.supported || speech.phase === "stopping"}
+          aria-label={speech.busy ? "Stop recording" : "Start recording"}
+          title={
+            !speech.supported
+              ? "Voice input unavailable in this browser"
+              : "Dictate a question"
+          }
+          onClick={() => speech.toggle(question)}
         >
-          {messages.length === 0 ? (
-            <div className="welcome-message">
-              <Buddy mood="curious" />
-              <h2>What’s on your mind?</h2>
-              <p className="welcome-hint">
-                Ask a question about your course material. Buddy will look for
-                useful sources in the library.
-              </p>
-              <div className="live-suggestions">
-                {[
-                  "Explain the difference between a heap and a binary search tree.",
-                  "What makes a function continuous?",
-                  "Quiz me on binary heaps using the library notes.",
-                ].map((text) => (
-                  <button
-                    key={text}
-                    type="button"
-                    disabled={recording || isLoading}
-                    onClick={() => {
-                      setQuestion(text);
-                      questionInputRef.current?.focus();
-                    }}
-                  >
-                    {text}
-                    <FiArrowUp aria-hidden="true" />
-                  </button>
-                ))}
+          {speech.busy ? <Square /> : <Mic />}
+        </button>
+        <button
+          type="submit"
+          className="send"
+          aria-label={busy ? "Asking..." : "Ask Buddy"}
+          disabled={!question.trim() || speech.busy || busy}
+        >
+          <ArrowUp />
+        </button>
+      </form>
+      {(speech.error || speech.busy) && (
+        <p role="status" className="notice">
+          {speech.error ||
+            (speech.phase === "starting"
+              ? "Waiting for microphone access…"
+              : speech.phase === "stopping"
+                ? "Finishing your transcript…"
+                : "Listening… Press stop to review.")}
+        </p>
+      )}
+    </div>
+  );
+  if (chatId && !chat && connected)
+    return (
+      <section className="empty-panel">
+        <h1>Chat unavailable in this browser</h1>
+        <Link to="/ask?mode=live">New chat</Link>
+      </section>
+    );
+  if (!started)
+    return (
+      <Welcome home={home} scope={resourceTitle} suggest={fill}>
+        {composer}
+      </Welcome>
+    );
+  return (
+    <section className="chat">
+      {resourceTitle && (
+        <Link className="scope" to="/library">
+          <FileText />
+          {resourceTitle}
+        </Link>
+      )}
+      <div
+        className="thread"
+        role="log"
+        aria-label="Conversation"
+        aria-busy={busy}
+        ref={thread}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          pinned.current =
+            el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+        }}
+      >
+        <div className="reading">
+          {messages.map((m, index) =>
+            m.sender === "user" ? (
+              <div key={index} className="user-question">
+                {m.text}
               </div>
-              <p className="knowledge-note">
-                <FiBookOpen aria-hidden="true" />
-                Answers without matching sources are labeled as general
-                knowledge.
-              </p>
-            </div>
-          ) : (
-            messages.map((msg, index) => (
-              <div
-                key={index}
-                className={`chat-message ${msg.sender}`}
-                role={msg.sender === "buddy" ? "article" : undefined}
-                aria-label={
-                  msg.sender === "buddy"
-                    ? `Answer to: ${msg.question}`
+            ) : m.streaming && !m.text ? null : (
+              <Answer
+                key={m.id || index}
+                answer={m}
+                answerId={m.id || String(index)}
+                regenerate={
+                  !busy && !question && last === m
+                    ? () => submit(m.question || "", m.previousQuestion)
                     : undefined
                 }
-              >
-                <div className="message-header">
-                  {msg.isError && <Buddy mood="curious" />}
-                  <strong>
-                    {msg.sender === "user"
-                      ? "You"
-                      : msg.isError
-                        ? "Service notice"
-                        : "Buddy the Bison"}
-                  </strong>
-                </div>
-                <div
-                  className={`message-content ${msg.streaming ? "is-streaming" : ""}`}
-                >
-                  {renderMessageWithLinks(msg.text)}
-                </div>
-                {msg.results && (
-                  <AnswerSources
-                    results={msg.results}
-                    retrievalNotice={msg.retrievalNotice}
-                    isError={msg.isError}
-                    onViewDetails={handleResultClick}
-                  />
-                )}
-              </div>
-            ))
-          )}
-          {isLoading && (
-            <div className="thinking-state" role="status">
-              <Buddy mood="thinking" />
-              <div>
-                <p>
-                  Buddy is thinking
-                  <span className="typing-dots" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                </p>
-                {!messages.at(-1)?.text ||
-                messages.at(-1)?.sender === "user" ? (
-                  <div className="answer-skeleton" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                ) : (
-                  <small>Building your answer…</small>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="composer-dock">
-          <div className="audio-toggle">
-            <button
-              onClick={toggleAudio}
-              disabled={!audioSupported}
-              className="audio-btn"
-              aria-label={
-                audioEnabled
-                  ? "Disable audio responses"
-                  : "Enable audio responses"
-              }
-              title={
-                audioEnabled
-                  ? "Disable audio responses"
-                  : "Enable audio responses"
-              }
-            >
-              {audioEnabled ? (
-                <FaVolumeUp size={20} />
-              ) : (
-                <FaVolumeMute size={20} />
-              )}
-            </button>
-            <span className="audio-label">
-              {audioSupported && audioEnabled ? "Audio On" : "Audio Off"}
-            </span>
-          </div>
-
-          {/* Question form and mic button */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitQuestion();
-            }}
-            className="form-container"
-          >
-            <div className="form-group">
-              <label htmlFor="question">Your question</label>
-              <input
-                id="question"
-                ref={questionInputRef}
-                className="question-input"
-                type="text"
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Ask about your course material..."
-                disabled={isLoading || recording}
-                maxLength={2000}
-                required
               />
-              <div className="button-group">
-                <button
-                  type="submit"
-                  className="submit-btn"
-                  disabled={isLoading || recording || !question.trim()}
-                >
-                  {isLoading ? "Asking..." : "Ask Buddy"}
-                  <FiArrowUp aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={`record-btn ${recording ? "recording" : ""}`}
-                  onClick={toggleRecording}
-                  disabled={
-                    !speechSupported || isLoading || speech.phase === "stopping"
-                  }
-                  aria-describedby="voice-help"
-                  title={
-                    !speechSupported
-                      ? "Voice input is unavailable in this browser"
-                      : "Dictate a question"
-                  }
-                  aria-label={recording ? "Stop recording" : "Start recording"}
-                >
-                  {recording ? (
-                    <FaStop size={20} />
-                  ) : (
-                    <FaMicrophone size={20} />
-                  )}
-                </button>
-              </div>
-            </div>
-          </form>
-
-          {speech.error && (
-            <p role="status" className="speech-notice">
-              {speech.error}
-            </p>
+            ),
           )}
-          {/* Recording indicator */}
-          <div
-            id="voice-help"
-            className="recording-indicator"
-            role="status"
-            aria-live="polite"
-          >
-            {recording ? (
-              <div className="pulse-recording">
-                <div className="recording-animation"></div>
-                {speech.phase === "starting"
-                  ? "Waiting for microphone access… Allow access if your browser asks."
-                  : speech.phase === "stopping"
-                    ? "Finishing your transcript…"
-                    : "Listening… Speak your question, then press Stop to review it."}
-              </div>
-            ) : (
-              <div>
-                {isLoading ? (
-                  <span>Looking for useful context…</span>
-                ) : speechSupported ? (
-                  "Type or dictate a question. Review the words, then press Enter to send."
-                ) : (
-                  "Voice input is unavailable in this browser. Open this page in a browser with speech recognition, or type your question."
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>{" "}
-      {/* .content */}
-      {/* Modal for selected result */}
-      {selectedResult && (
-        <dialog
-          className="resource-dialog"
-          ref={previewRef}
-          onCancel={handleCloseModal}
-          aria-labelledby="resource-preview-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) handleCloseModal();
-          }}
-        >
-          <div className="modal-content">
-            <button
-              className="modal-close"
-              onClick={handleCloseModal}
-              aria-label="Close"
-            >
-              ×
-            </button>
-            <h2 id="resource-preview-title">{selectedResult.title}</h2>
-            <p className="result-type-badge">{selectedResult.media_type}</p>
-            {selectedResult.passages?.length ? (
-              <section className="preview-passages">
-                <h3>Passages for this answer</h3>
-                {selectedResult.passages.map((p) => (
-                  <figure key={p.citation}>
-                    <figcaption>
-                      [{p.citation}]{p.page != null ? ` · Page ${p.page}` : ""}
-                    </figcaption>
-                    <blockquote>{p.text}</blockquote>
-                  </figure>
-                ))}
-              </section>
-            ) : null}
-            <h3>Saved resource summary</h3>
-            <p className="modal-summary">{selectedResult.summary}</p>
-
-            {/* Media Previews */}
-            <div className="media-preview">
-              {selectedResult.media_type === "document" && (
-                <iframe
-                  src={`https://docs.google.com/gview?url=${encodeURIComponent(selectedResult.media_link)}&embedded=true`}
-                  title="Document Preview"
-                  width="100%"
-                  height="500px"
-                  style={{ border: "1px solid #ccc", borderRadius: "8px" }}
-                />
-              )}
-
-              {selectedResult.media_type === "image" && (
-                <img
-                  src={selectedResult.media_link}
-                  alt={selectedResult.title}
-                  style={{
-                    maxWidth: "100%",
-                    maxHeight: "400px",
-                    borderRadius: "8px",
-                  }}
-                />
-              )}
-
-              {videoPreviewUrl && (
-                <iframe
-                  width="100%"
-                  height="400px"
-                  src={videoPreviewUrl}
-                  title="YouTube Video"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  style={{ borderRadius: "8px" }}
-                />
-              )}
-
-              {selectedResult.media_type === "video" && !videoPreviewUrl && (
-                <p>
-                  Preview unavailable for this video. Use Open Resource to view
-                  the original.
-                </p>
-              )}
+          {busy && (!last?.streaming || !last?.text) && (
+            <div className="thinking" role="status">
+              <Buddy mood="thinking" />
+              Thinking<span>…</span>
             </div>
-
-            <a
-              href={selectedResult.media_link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="view-resource-btn"
-              aria-label={`Open ${selectedResult.title} in a new tab`}
-            >
-              Open Resource
-            </a>
-          </div>
-        </dialog>
-      )}
-    </div> // .page-container
+          )}
+          {!busy && !last?.isError && !question && (
+            <div className="followups">
+              {followups.map((q) => (
+                <button
+                  key={q}
+                  disabled={speech.busy}
+                  onClick={() => submit(q)}
+                >
+                  <CornerDownRight />
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {composer}
+    </section>
   );
-};
-
-export default LiveQuestion;
+}

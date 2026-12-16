@@ -9,6 +9,7 @@ import AskQuestion from './AskQuestion';
 vi.mock('axios', () => ({ default: { post: vi.fn() } }));
 
 beforeEach(() => {
+  sessionStorage.clear();
   vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test');
   vi.stubEnv('VITE_ENABLE_LIVE', 'true');
   vi.stubGlobal('SpeechRecognition', undefined);
@@ -63,7 +64,7 @@ test('missing API configuration does not request an undefined address', async ()
   vi.stubEnv('VITE_API_BASE_URL', '');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   renderPage();
-  expect(screen.getByText('Demo · saved examples')).toBeTruthy();
+  expect(screen.getByText('Sample lessons')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Ask live' }).disabled).toBe(true);
   expect(axios.post).not.toHaveBeenCalled();
 });
@@ -160,7 +161,7 @@ test('AI fallback evidence survives a successful retry of the same question', as
   const first = await screen.findByRole('article', { name: 'Answer to: Queue question' });
   expect(within(first).getByText('Sources for this answer (1)').closest('details').open).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Ask Buddy' }));
-  await screen.findByText('Juniper answer [P1]');
+  await screen.findByRole('button',{name:'[P1]'});
   const [original, retry] = screen.getAllByRole('article', { name: 'Answer to: Queue question' });
   expect(within(original).getByText('The original retrieved passage.')).toBeTruthy();
   expect(within(original).getByRole('status').textContent).toBe('Some passages could not be searched.');
