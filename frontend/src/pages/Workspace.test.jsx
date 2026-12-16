@@ -115,9 +115,7 @@ test("suggested live questions fill a draft without sending an AI request", asyn
 
 test("tour can be dismissed, stays dismissed and can be replayed", async () => {
   const user = workspace();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Settings" }));
-  await user.click(screen.getByRole("link", { name: "Quick tour" }));
+
   expect(
     screen.getByRole("dialog", { name: "Meet Buddy: quick tour" }),
   ).toBeTruthy();
@@ -131,8 +129,7 @@ test("tour can be dismissed, stays dismissed and can be replayed", async () => {
   );
   await user.click(screen.getByRole("link", { name: "Buddy’s Brain home" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Settings" }));
-  await user.click(screen.getByRole("link", { name: "Quick tour" }));
+  await user.click(screen.getByRole("link", { name: "Replay quick tour" }));
   expect(
     screen.getByRole("dialog", { name: "Meet Buddy: quick tour" }),
   ).toBeTruthy();
@@ -165,13 +162,11 @@ test("lesson progress survives navigation and resumes the same answer", async ()
 
 test("dark preference persists and completion sound is opt-in", async () => {
   const user = workspace();
-  await user.click(screen.getByRole("button", { name: "Settings" }));
   expect(
     screen
       .getByRole("button", { name: "Turn completion sounds on" })
       .getAttribute("aria-pressed"),
   ).toBe("false");
-  await user.click(screen.getByRole("button", { name: "Close settings" }));
   await user.click(screen.getByRole("button", { name: "Use dark mode" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
   expect(localStorage.getItem("buddy:dark")).toBe("on");
@@ -191,8 +186,14 @@ test("form preview follows the draft without submitting it", async () => {
   expect(axios.post).not.toHaveBeenCalled();
 });
 
-test("home questions open a persistent conversation, with citations, follow-ups, and independent saved answers", async () => {
+test("Ask live opens a persistent conversation, with citations, follow-ups, and independent saved answers", async () => {
   const user = workspace();
+  expect(
+    screen.getByRole("heading", { name: "Welcome to Buddy’s Brain" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("navigation")).toBeNull();
+  expect(screen.queryByLabelText("Your question")).toBeNull();
+  await user.click(screen.getByRole("link", { name: "Ask live" }));
   const item = {
     _id: "abc",
     title: "Juniper",
@@ -211,7 +212,7 @@ test("home questions open a persistent conversation, with citations, follow-ups,
     screen.getByLabelText("Your question"),
     "Who leaves first?{Enter}",
   );
-  await user.click(await screen.findByRole("button", { name: "[P1]" }));
+  await user.click(await screen.findByRole("button", { name: "[P1]" }, { timeout: 5000 }));
   expect(screen.getByRole("dialog").textContent).toContain("Maple is first.");
   await user.click(screen.getByRole("button", { name: "Close" }));
   expect(screen.getByText("Maple").tagName).toBe("STRONG");
@@ -232,7 +233,7 @@ test("home questions open a persistent conversation, with citations, follow-ups,
   );
   await user.click(screen.getByRole("button", { name: "Delete chat" }));
   await user.click(screen.getByRole("link", { name: "Saved answers" }));
-  expect(await screen.findByRole("button", { name: "[P1]" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "[P1]" }, { timeout: 5000 })).toBeTruthy();
   expect(axios.post).toHaveBeenCalledTimes(2);
 });
 

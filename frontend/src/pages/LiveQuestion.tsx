@@ -13,7 +13,7 @@ import Welcome from "../components/Welcome";
 import Answer from "../components/Answer";
 
 const followups = ["Explain simply", "Show an example", "Quiz me"];
-export default function LiveQuestion({ home = false }: { home?: boolean }) {
+export default function LiveQuestion() {
   const [params] = useSearchParams();
   const { study, update, connected } = useStudy();
   const navigate = useNavigate();
@@ -141,7 +141,7 @@ export default function LiveQuestion({ home = false }: { home?: boolean }) {
           s.chats,
         ),
       }));
-      if (!chat && connected) navigate(chatUrl(id), { replace: !home });
+      if (!chat && connected) navigate(chatUrl(id), { replace: true });
       playCompletion();
     } catch (error) {
       if (!abort.signal.aborted) fail(serviceError(error));
@@ -230,7 +230,7 @@ export default function LiveQuestion({ home = false }: { home?: boolean }) {
     );
   if (!started)
     return (
-      <Welcome home={home} scope={resourceTitle} suggest={fill}>
+      <Welcome scope={resourceTitle} suggest={fill}>
         {composer}
       </Welcome>
     );

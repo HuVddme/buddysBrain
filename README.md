@@ -20,7 +20,7 @@ Buddy’s Brain helps students turn notes, documents, articles, and videos into 
 ## Start exploring
 
 1. **Explore demo** to try sample lessons on limits and continuity, binary heaps, and database normalization. Choose a question to see its saved answer and supporting notes.
-2. Type a question on the homepage or choose **New chat** to ask about the shared library. Open the sources under the answer to read the evidence for yourself.
+2. Choose **Ask live** on the homepage or **New chat** from the sidebar to ask about the shared library. Open the sources under the answer to read the evidence for yourself.
 3. **Add a resource** to share useful course material. For documents, follow the processing status and return when it is ready. New material may take a moment to appear in search.
 
 ## A few things to know

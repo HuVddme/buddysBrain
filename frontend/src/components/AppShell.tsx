@@ -174,7 +174,7 @@ function Shell() {
                         ...s,
                         chats: s.chats.filter((x) => x.id !== c.id),
                       }));
-                      if (chatId === c.id) navigate("/", { replace: true });
+                      if (chatId === c.id) navigate(newChat, { replace: true });
                       setDeleting("");
                     }}
                   >
@@ -224,108 +224,174 @@ function Shell() {
       </div>
     );
   }
-  return (
-    <div className={"app-shell" + (collapsed ? " collapsed" : "")}>
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
-      <aside className="desktop-sidebar" inert={collapsed || mobileOpen}>
-        {navigation()}
-      </aside>
-      <dialog
-        className="drawer"
-        aria-label="Menu"
-        ref={drawer}
-        onClose={() => setMobileOpen(false)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) closeDrawer();
-        }}
-      >
-        {mobileOpen && navigation(true)}
-      </dialog>
-      <div className="stage">
-        <header className="compact-bar">
-          <button
-            className="icon-button mobile-menu"
-            aria-label="Open menu"
-            onClick={() => {
-              setMobileOpen(true);
-              drawer.current?.showModal();
-            }}
-          >
-            <Menu />
-          </button>
-          <button
-            className="icon-button expand"
-            aria-label="Expand sidebar"
-            onClick={() => setCollapsed(false)}
-          >
-            <PanelLeft />
-          </button>
-          <Link className="brand" to="/">
-            <Buddy />
-            Buddy’s Brain
-          </Link>
-          {live && (
-            <Link to={newChat} className="icon-button" aria-label="New chat">
-              <SquarePen />
+  if (pathname === "/") {
+    return (
+      <div className="home-root">
+        <div className="app-shell is-home">
+          <a className="skip-link" href="#main-content">
+            Skip to content
+          </a>
+          <header className="site-header">
+            <Link to="/" className="brand" aria-label="Buddy’s Brain home">
+              <Buddy />
+              <span>Buddy’s Brain</span>
             </Link>
-          )}
-        </header>
-        {temporary && (
-          <p role="status" className="notice">
-            Storage is full or unavailable. New changes will only last until you
-            reload.
-          </p>
-        )}
-        <main ref={main} id="main-content" tabIndex={-1}>
-          <Outlet />
-        </main>
-      </div>
-      <dialog
-        className="settings"
-        aria-labelledby="settings-heading"
-        ref={settings}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) settings.current?.close();
-        }}
-      >
-        <div>
-          <div className="row">
-            <h2 id="settings-heading">Settings</h2>
-            <button
-              className="icon-button"
-              aria-label="Close settings"
-              onClick={() => settings.current?.close()}
-            >
-              <X />
-            </button>
-          </div>
-          <button onClick={toggleDark} aria-pressed={dark}>
-            {dark ? <Sun /> : <Moon />} Dark mode{" "}
-            <span>{dark ? "On" : "Off"}</span>
-          </button>
-          <button
-            onClick={toggleSound}
-            aria-label={
-              sound ? "Turn completion sounds off" : "Turn completion sounds on"
-            }
-            aria-pressed={sound}
+            <div className="header-tools">
+              <Link
+                className="icon-button"
+                to="/?tour=1"
+                aria-label="Replay quick tour"
+                title="Quick tour"
+              >
+                <CircleHelp />
+              </Link>
+              <button
+                className="icon-button"
+                onClick={toggleDark}
+                aria-label={dark ? "Use light mode" : "Use dark mode"}
+                title={dark ? "Use light mode" : "Use dark mode"}
+              >
+                {dark ? <Sun /> : <Moon />}
+              </button>
+              <button
+                className="icon-button"
+                onClick={toggleSound}
+                aria-pressed={sound}
+                aria-label={
+                  sound
+                    ? "Turn completion sounds off"
+                    : "Turn completion sounds on"
+                }
+                title={`Completion sounds ${sound ? "on" : "off"}`}
+              >
+                {sound ? <Volume2 /> : <VolumeX />}
+              </button>
+            </div>
+          </header>
+          <main
+            id="main-content"
+            ref={main}
+            tabIndex={-1}
+            className="workspace-main"
           >
-            {sound ? <Volume2 /> : <VolumeX />} Completion sound{" "}
-            <span>{sound ? "On" : "Off"}</span>
-          </button>
-          <Link to="/?tour=1" onClick={() => settings.current?.close()}>
-            <CircleHelp />
-            Quick tour
-          </Link>
-          <p>
-            Chats, saved answers and collections stay in this browser. Uploaded
-            resources are shared.
-          </p>
-          <p>New chat ⌘/Ctrl K · Sidebar ⌘/Ctrl B</p>
+            <div className="page-transition">
+              <Outlet />
+            </div>
+          </main>
+          <footer className="workspace-footer">
+            <span>Made for curious minds.</span>
+            <span>Buddy’s Brain</span>
+          </footer>
         </div>
-      </dialog>
+      </div>
+    );
+  }
+  return (
+    <div className="study-root">
+      <div className={"app-shell" + (collapsed ? " collapsed" : "")}>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
+        <aside className="desktop-sidebar" inert={collapsed || mobileOpen}>
+          {navigation()}
+        </aside>
+        <dialog
+          className="drawer"
+          aria-label="Menu"
+          ref={drawer}
+          onClose={() => setMobileOpen(false)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeDrawer();
+          }}
+        >
+          {mobileOpen && navigation(true)}
+        </dialog>
+        <div className="stage">
+          <header className="compact-bar">
+            <button
+              className="icon-button mobile-menu"
+              aria-label="Open menu"
+              onClick={() => {
+                setMobileOpen(true);
+                drawer.current?.showModal();
+              }}
+            >
+              <Menu />
+            </button>
+            <button
+              className="icon-button expand"
+              aria-label="Expand sidebar"
+              onClick={() => setCollapsed(false)}
+            >
+              <PanelLeft />
+            </button>
+            <Link className="brand" to="/">
+              <Buddy />
+              Buddy’s Brain
+            </Link>
+            {live && (
+              <Link to={newChat} className="icon-button" aria-label="New chat">
+                <SquarePen />
+              </Link>
+            )}
+          </header>
+          {temporary && (
+            <p role="status" className="notice">
+              Storage is full or unavailable. New changes will only last until
+              you reload.
+            </p>
+          )}
+          <main ref={main} id="main-content" tabIndex={-1}>
+            <Outlet />
+          </main>
+        </div>
+        <dialog
+          className="settings"
+          aria-labelledby="settings-heading"
+          ref={settings}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) settings.current?.close();
+          }}
+        >
+          <div>
+            <div className="row">
+              <h2 id="settings-heading">Settings</h2>
+              <button
+                className="icon-button"
+                aria-label="Close settings"
+                onClick={() => settings.current?.close()}
+              >
+                <X />
+              </button>
+            </div>
+            <button onClick={toggleDark} aria-pressed={dark}>
+              {dark ? <Sun /> : <Moon />} Dark mode{" "}
+              <span>{dark ? "On" : "Off"}</span>
+            </button>
+            <button
+              onClick={toggleSound}
+              aria-label={
+                sound
+                  ? "Turn completion sounds off"
+                  : "Turn completion sounds on"
+              }
+              aria-pressed={sound}
+            >
+              {sound ? <Volume2 /> : <VolumeX />} Completion sound{" "}
+              <span>{sound ? "On" : "Off"}</span>
+            </button>
+            <Link to="/?tour=1" onClick={() => settings.current?.close()}>
+              <CircleHelp />
+              Quick tour
+            </Link>
+            <p>
+              Chats, saved answers and collections stay in this browser.
+              Uploaded resources are shared.
+            </p>
+            <p>New chat ⌘/Ctrl K · Sidebar ⌘/Ctrl B</p>
+          </div>
+        </dialog>
+      </div>
     </div>
   );
 }
