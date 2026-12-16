@@ -312,3 +312,20 @@ def test_index_setup_creates_expected_index_when_missing(client, monkeypatch):
     assert index["type"] == "vectorSearch"
     expected = json.loads((Path(__file__).parents[1] / "passage-index.json").read_text())
     assert index["definition"] == expected
+
+
+def test_resource_index_is_admin_only_and_never_overwrites_existing_index(client, monkeypatch, db):
+    monkeypatch.setattr(passage_admin, "collection", db)
+    monkeypatch.setenv("RESOURCE_ADMIN_TOKEN", "test-admin")
+    path = "/admin/passage-index?target=resources"
+    db.create_search_index = AsyncMock()
+    db.list_search_indexes.return_value.to_list = AsyncMock(return_value=[])
+    assert client.post(path).status_code == 401
+    assert client.get(path, headers=ADMIN).json()["exists"] is False
+    db.create_search_index.assert_not_called()
+    assert client.post(path, headers=ADMIN).json()["name"] == "BuddysBrainIndex"
+    assert db.create_search_index.call_args.args[0].document["name"] == "BuddysBrainIndex"
+    db.list_search_indexes.return_value.to_list = AsyncMock(return_value=[{"type": "search"}])
+    assert client.post(path, headers=ADMIN).status_code == 409
+    assert client.post("/admin/passage-index?target=other", headers=ADMIN).status_code == 422
+    db.create_search_index.assert_awaited_once()

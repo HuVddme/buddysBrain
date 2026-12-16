@@ -79,3 +79,5 @@ class SearchQuery(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     query: str = Field(min_length=1, max_length=2000)
+    resource_id: str | None = Field(None, pattern=r"^[a-fA-F0-9]{24}$")
+    previous_question: str | None = Field(None, min_length=1, max_length=2000)

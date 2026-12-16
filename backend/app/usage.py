@@ -94,7 +94,7 @@ class UsageLimiter:
                         raise HTTPException(429, message, headers=headers)
         except (PyMongoError, TimeoutError) as exc:
             logging.getLogger(__name__).warning("Usage reservation failed (%s)", type(exc).__name__)
-            raise HTTPException(503, "Live requests are temporarily unavailable. Explore the demo or try again later.",
+            raise HTTPException(503, "The library is offline. Try again later or open a sample lesson.",
                                 headers={"X-Error-Code": "usage_unavailable"}) from exc
 
 

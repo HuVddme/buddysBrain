@@ -19,6 +19,12 @@ not change an existing incompatible vector index or touch the summary index.
 The MongoDB user must have permission to create search indexes. If it does not,
 create the collection/index manually in Atlas using the same definition.
 
+After a cluster resumes, check both indexes. The authenticated
+`GET /api/admin/passage-index` checks the passage index. Append
+`?target=resources` to check the summary index. An authenticated POST to
+the same URL creates only the requested missing index. Existing indexes
+are never replaced. Wait for both indexes to be ready before testing retrieval.
+
 Set a strong `RESOURCE_ADMIN_TOKEN` privately in Vercel's backend environment
 and redeploy if it was not configured already. Use the same value locally in
 `backend/.env`, or enter it into the script's hidden prompt. Never put the token
